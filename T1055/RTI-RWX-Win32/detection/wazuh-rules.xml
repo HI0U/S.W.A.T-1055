@@ -1,0 +1,316 @@
+<!--
+  Wazuh ruleset for: T1055 Remote Thread Injection (RWX, Win32)
+  Variant directory: S.W.A.T-1055/T1055/RTI-RWX-Win32/
+
+  Layering:
+    60004                 Wazuh base rule for the Sysmon channel (provided by Wazuh)
+    61600                 Sysmon INFORMATION events (intermediate layer over 60004)
+    61603..61615          Per-EventID base rules (level 1; no alert by themselves)
+    100920..100925        Sysmon false-positive suppressions (level 0 children)
+    110001..110004        RTI flow rules (level 1; 110003 triggers Active Response)
+    100501                Critical RTI-chain alert produced from the AR JSON output
+
+  Install to: /var/ossec/etc/rules/local_rules.xml (plantilla: lab/wazuh/config/local_rules.xml)
+  Sysmon: sysmonconfig-prod-hunt.xml (prod) / sysmonconfig.xml (verbose lab)
+-->
+
+<!-- Sysmon FP — Wazuh 4.9+: if_group (if_sid EventChannel roto, issue #36029) -->
+<group name="sysmon_fp,sysmon,">
+
+  <rule id="100920" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\CRX_INSTALL\\</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\chrome\.exe$</field>
+    <description>FP: Chrome extension unpack (CRX_INSTALL)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100925" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\AppData\\Local\\Temp\\msedge(?:crx)?_chrome_Unpacker</field>
+    <description>FP: Edge extension/component unpack in Temp</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100921" level="0">
+    <if_group>sysmon_eid10_detections</if_group>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\wazuh-agent\.exe$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\Explorer\.exe$</field>
+    <description>FP: Wazuh agent ProcessAccess to Explorer</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100927" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Users\\Public\\Desktop\\.*\.lnk$</field>
+    <description>FP: Browser updater shortcut in Users\Public\Desktop</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100928" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Windows\\Installer\\SFX[A-F0-9]+\\(WixToolset\.Dtf\.WindowsInstaller|HybridAgentWixUtil)\.dll$</field>
+    <description>FP: Wix/MSI install temp DLL via rundll32</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100922" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\__PSScriptPolicyTest_</field>
+    <description>FP: PowerShell execution policy probe (__PSScriptPolicyTest)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100929" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\__PSScriptPolicyTest_</field>
+    <description>FP: PowerShell policy probe in Windows\SystemTemp (92205)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100923" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)ps-script-[a-f0-9-]+\.ps1</field>
+    <description>FP: Cursor/VS Code integrated terminal ps-script (E11)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100924" level="0">
+    <if_group>sysmon_eid10_detections</if_group>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\(?:Program Files\\(?:Windows Defender|Microsoft Security Client)|ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+)\\MsMpEng\.exe$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\Windows\\System32\\lsass\.exe$</field>
+    <field name="win.eventdata.GrantedAccess" type="pcre2">(?i)(0x1010|0x1038|0x1410|0x1f0fff|0x1f1fff)</field>
+    <description>FP: Defender MsMpEng (official path) ProcessAccess to lsass</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100930" level="0">
+    <if_group>sysmon_eid7_detections</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:Windows\\System32\\(taskhostw|sppsvc|schtasks|svchost)|Windows\\UUS\\amd64\\MoUsoCoreWorker|(?:Program Files \(x86\)|Program Files)\\Microsoft\\EdgeUpdate\\MicrosoftEdgeUpdate)\.exe$</field>
+    <description>FP: System/update process loading taskschd.dll</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100931" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[/\\]Windows[/\\]Temp[/\\][a-z0-9_]+_summary\.json(\.dup)?$</field>
+    <description>FP: Windows diagnostic summary JSON in Temp (92200)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100932" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)firefox\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[/\\]Mozilla[/\\]Firefox[/\\]Background Tasks Profiles[/\\].*[/\\]prefs-1\.js$</field>
+    <description>FP: Firefox background update prefs.js (92200)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100933" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(__PSScriptPolicyTest_|ps-script-[a-f0-9-]+\.ps1)</field>
+    <description>FP: PowerShell policy probe or IDE temp script (E1)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100935" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\Programs\\(cursor\\Cursor|Microsoft VS Code\\Code|Code\\Code)\.exe$</field>
+    <description>FP: PowerShell spawned by Cursor/VS Code integrated terminal (E1)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100934" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(\\Programs\\cursor\\|ps-script-[a-f0-9-]+\.ps1|__PSScriptPolicyTest_)</field>
+    <description>FP: cmd spawned by PowerShell in Cursor/IDE chain (E1)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100937" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[/\\]SoftwareDistribution[/\\]Download[/\\]Install[/\\]AM_Delta_Patch_</field>
+    <description>FP: Windows Update Defender delta patch in SoftwareDistribution (92217)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100940" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)powershell\.exe$</field>
+    <match type="pcre2">(?i)ParentImage:.*Programs\\cursor\\Cursor\.exe|ParentImage:.*Programs\\Microsoft VS Code\\Code\.exe</match>
+    <description>FP: PowerShell E1 child of Cursor/VS Code (92029 log match)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100941" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\powershell\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\Programs\\(cursor\\Cursor|Microsoft VS Code\\Code|Code\\Code)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)ps-script-[a-f0-9-]+\.ps1</field>
+    <description>FP: PowerShell E1 IDE ps-script with parent Cursor/VS Code (92029)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100951" level="0">
+    <if_group>sysmon_eid1_detections</if_group>
+    <match type="pcre2">(?i)ps-script-[a-f0-9-]+\.ps1.*ParentImage:.*Programs\\(cursor\\Cursor|Microsoft VS Code\\Code)</match>
+    <description>FP: PowerShell IDE ps-script log match with parent (92029)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100942" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <match type="pcre2">(?i)GoogleUpdater_chrome_Unpacker|Google\\GoogleUpdater\\</match>
+    <description>FP: Google Chrome updater unpack in SystemTemp (92217)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100943" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <match type="pcre2">(?i)TargetFilename:.*Temp\\[a-z0-9_]+_summary\.json</match>
+    <description>FP: Windows diagnostic summary JSON log match (92200)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100944" level="0">
+    <if_group>sysmon_eid11_detections</if_group>
+    <match type="pcre2">(?i)MozillaBackgroundTask.*prefs-1\.js</match>
+    <description>FP: Firefox background update log match (92200)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100947" level="0">
+    <if_group>sysmon_eid7_detections</if_group>
+    <match type="pcre2">(?i)Image:.*\\sppsvc\.exe</match>
+    <description>FP: sppsvc loading taskschd.dll log match (92154)</description>
+    <options>no_full_log</options>
+  </rule>
+
+</group>
+
+<!--
+     GRUPO BASE SYSMON
+-->
+<group name="windows,sysmon,">
+
+  <!-- Regla base 61600 - Activar INFO -->
+  <rule id="61600" level="0" overwrite="yes">
+    <if_sid>60004</if_sid>
+    <field name="win.system.severityValue">^INFORMATION$</field>
+    <description>Windows Sysmon informational event</description>
+    <group>sysmon</group>
+  </rule>
+
+  <!-- EventID 1 - Process Create -->
+  <rule id="61603" level="1" overwrite="yes">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID">^1$</field>
+    <description>Sysmon - Event 1: Process creation</description>
+    <mitre><id>T1204</id></mitre>
+    <group>sysmon_event1,process_create</group>
+  </rule>
+
+  <!-- EventID 5 - Process Terminate -->
+  <rule id="61607" level="1" overwrite="yes">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID">^5$</field>
+    <description>Sysmon - Event 5: Process terminated</description>
+    <group>sysmon_event5,process_terminated</group>
+  </rule>
+
+  <!-- EventID 8 - CreateRemoteThread -->
+  <rule id="61610" level="1" overwrite="yes">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID">^8$</field>
+    <description>Sysmon - Event 8: CreateRemoteThread (possible process injection)</description>
+    <mitre><id>T1055</id></mitre>
+    <group>sysmon_event8,process_injection</group>
+  </rule>
+
+  <!-- EventID 10 - ProcessAccess -->
+  <rule id="61612" level="1" overwrite="yes">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID">^10$</field>
+    <description>Sysmon - Event 10: Process accessed</description>
+    <mitre><id>T1055</id></mitre>
+    <group>sysmon_event10,process_access</group>
+  </rule>
+
+  <!-- EventID 13 - Registry modification -->
+  <rule id="61615" level="1" overwrite="yes">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID">^13$</field>
+    <description>Sysmon - Event 13: Registry value set</description>
+    <group>sysmon_event13,registry_modification</group>
+  </rule>
+
+</group>
+
+<!--
+     BASE RTI FLOW (SYSMON)
+
+     These rules are kept at level 1 on purpose: individually they are
+     not alerts. The detector only fires the critical alert (100501)
+     when rti_detector.py confirms the full RTI causal chain.
+-->
+<group name="windows,sysmon,custom_rti_flow">
+
+  <!-- 1) ProcessCreate -->
+  <rule id="110001" level="1">
+    <if_group>sysmon_event1</if_group>
+    <description>RTI Flow: ProcessCreate</description>
+    <group>rti_init_group</group>
+  </rule>
+
+  <!-- 10) ProcessAccess peligroso -->
+  <rule id="110002" level="1">
+    <if_group>sysmon_event10</if_group>
+    <field name="win.eventdata.GrantedAccess" type="pcre2">(?i)(0x1fffff|0x102a|0x120a|0x142a)</field>
+    <description>RTI Flow: High-privilege ProcessAccess</description>
+    <group>rti_access_group</group>
+  </rule>
+
+  <!-- 8) CreateRemoteThread - TRIGGER PRINCIPAL -->
+  <rule id="110003" level="1">
+    <if_group>sysmon_event8</if_group>
+    <description>RTI Flow: CreateRemoteThread</description>
+    <group>rti_thread_group</group>
+  </rule>
+
+  <!-- 5) ProcessTerminate -->
+  <rule id="110004" level="1">
+    <if_group>sysmon_event5</if_group>
+    <description>RTI Flow: Process terminated</description>
+    <group>rti_end_group</group>
+  </rule>
+
+</group>
+
+<!--
+     RTI CHAIN - CRITICAL ALERT
+
+     Reads the JSON produced by rti_detector.py (see detection/rti_detector.py).
+     The script writes one document per detection to
+     /var/ossec/logs/rti_detections.json, which Wazuh ingests through:
+
+       <localfile>
+         <log_format>json</log_format>
+         <location>/var/ossec/logs/rti_detections.json</location>
+       </localfile>
+
+     This rule promotes those documents to the final, deduplicated alert.
+-->
+<group name="windows,sysmon,custom_rti_flow">
+
+  <rule id="100501" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="alert_type">^RTI_CHAIN_DETECTED$</field>
+    <description>RTI chain confirmed: $(malicious_process_image) injected into $(target_process_image)</description>
+    <mitre>
+      <id>T1055</id>
+    </mitre>
+    <group>rti_chain_detected,process_injection</group>
+  </rule>
+
+</group>
