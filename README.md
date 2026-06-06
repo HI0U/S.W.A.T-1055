@@ -12,11 +12,11 @@ En el informe “Global Threat Intelligence Report – 2024” de BlackBerry, se
 
 Otra evidencia, el análisis público de 2024 de **REMCOS** realizado por **Elastic Security Labs** se documenta la capacidad de inyección implementada por esa familia.
 
-![Análisis REMCOS — Elastic Security Labs](images/remcos1.png)
+![Análisis REMCOS — Elastic Security Labs](T1055/RTI-RWX-Win32/images/remcos1.png)
 
 **Picus Labs – Red Report 2025:** De un conjunto de muestras analizadas (más de un millón de archivos), **T1055** aparece como la **más frecuente** entre las acciones maliciosas registradas.
 
-![Picus Red Report 2025 — T1055 entre las TTPs más frecuentes](images/picus2.png)
+![Picus Red Report 2025 — T1055 entre las TTPs más frecuentes](T1055/RTI-RWX-Win32/images/picus2.png)
 
 De manera práctica, proveedores de soluciones de seguridad como **Splunk** ya publican reglas de detección activas, mencionando a **Qakbot** como ejemplo.
 
@@ -81,9 +81,9 @@ Esto **no cambia o suprime el tipo de evento** en Sysmon:
 
 Siempre será un **EventID 10 (ProcessAccess).**
 
-![Sysmon EventID 10 — ProcessAccess (OpenProcess)](images/sysmonevidence3.png)
+![Sysmon EventID 10 — ProcessAccess (OpenProcess)](T1055/RTI-RWX-Win32/images/sysmonevidence3.png)
 
-![Sysmon — detalle GrantedAccess en ProcessAccess](images/processaccess4.png)
+![Sysmon — detalle GrantedAccess en ProcessAccess](T1055/RTI-RWX-Win32/images/processaccess4.png)
 
 Lo que sí cambia es el valor de **GrantedAccess**, que describe el nivel de permisos concedidos al proceso atacante.
 
@@ -91,7 +91,7 @@ Ejemplos:
 
 - Si se usa `PROCESS_ALL_ACCESS`:
 
-![OpenProcess con PROCESS_ALL_ACCESS — código POC](images/code5.png)
+![OpenProcess con PROCESS_ALL_ACCESS — código POC](T1055/RTI-RWX-Win32/images/code5.png)
 
 En Sysmon se reflejará:
 
@@ -99,11 +99,11 @@ En Sysmon se reflejará:
 GrantedAccess: 0x1FFFFF
 ```
 
-![Sysmon EventID 10 — GrantedAccess 0x1FFFFF](images/processa6.png)
+![Sysmon EventID 10 — GrantedAccess 0x1FFFFF](T1055/RTI-RWX-Win32/images/processa6.png)
 
 - Y si se usan permisos mínimos:
 
-![OpenProcess con permisos mínimos para RTI — código POC](images/image%206.png)
+![OpenProcess con permisos mínimos para RTI — código POC](T1055/RTI-RWX-Win32/images/image%206.png)
 
 Sysmon:
 
@@ -114,7 +114,7 @@ GrantedAccess:
 0x142A
 ```
 
-![Sysmon EventID 10 — GrantedAccess 0x102A](images/image%207.png)
+![Sysmon EventID 10 — GrantedAccess 0x102A](T1055/RTI-RWX-Win32/images/image%207.png)
 
 Menos llamativo, pero sigue implicando escritura remota y creación de hilos (además de los eventos en sysmon), algo “poco común” en actividad legítima.
 
@@ -143,11 +143,11 @@ PROCESS_CREATE_THREAD  (0x0002)
 
 Sin **VM_OPERATION**, no es posible reservar memoria remota (**VirtualAllocEx**).
 
-![PROCESS_VM_OPERATION (0x0008) — documentación Microsoft](images/image%208.png)
+![PROCESS_VM_OPERATION (0x0008) — documentación Microsoft](T1055/RTI-RWX-Win32/images/image%208.png)
 
 Sin **CREATE_THREAD**, no es posible ejecutar un hilo remoto (**CreateRemoteThread**).
 
-![CreateRemoteThread — documentación Microsoft](images/image%209.png)
+![CreateRemoteThread — documentación Microsoft](T1055/RTI-RWX-Win32/images/image%209.png)
 
 Sin estos dos permisos, ninguna forma de RTI basada en Win32 API es posible.
 
@@ -206,7 +206,7 @@ Los eventos críticos para **T1055** están configurados con:
 </ProcessAccess>
 ```
 
-![Sysmon — ProcessAccess onmatch include](images/image%2010.png)
+![Sysmon — ProcessAccess onmatch include](T1055/RTI-RWX-Win32/images/image%2010.png)
 
 Según la documentación de Sysmon, cuando se utiliza onmatch="include", solo se registran los eventos que coinciden con alguna de las reglas definidas, todo lo demás se descarta.
 
@@ -589,11 +589,11 @@ Y desde la CMD (en la maquina “victima”):
 main.exe
 ```
 
-![POC 1 — salida de consola main.exe](images/image%2011.png)
+![POC 1 — salida de consola main.exe](T1055/RTI-RWX-Win32/images/image%2011.png)
 
 Sysmon:
 
-![Sysmon Event Viewer — secuencia de eventos POC 1](images/image%2012.png)
+![Sysmon Event Viewer — secuencia de eventos POC 1](T1055/RTI-RWX-Win32/images/image%2012.png)
 
 Revisemos cada evento:
 
@@ -735,7 +735,7 @@ En este caso veis dos regiones con RWX pero no hay que alarmarse, es por tema de
 
 Puedes repetir el POC cuantas veces desees, y cada ejecución se verá reflejada en Process Hacker, confirmando de forma visual la asignación de memoria ejecutable en el proceso víctima
 
-![Process Hacker — región RWX en notepad.exe](images/image%2013.png)
+![Process Hacker — región RWX en notepad.exe](T1055/RTI-RWX-Win32/images/image%2013.png)
 
 # WAZUH
 
@@ -794,7 +794,7 @@ Ya sabemos cómo se ve el ataque, qué eventos son importantes y el por qué.
 
 Inicialmente pensé que la detección de esta TTP en Wazuh sería algo relativamente "sencillo"... crear reglas que detecten en cadena varios EventID´s en una ventana de tiempo y listo. Pero la realidad es que esto genera múltiples problemas y la solución resultó ser algo más compleja de lo esperado.
 
-![cat.png](images/cat.png)
+![cat.png](T1055/RTI-RWX-Win32/images/cat.png)
 
 El mayor problema aquí como es obvio, es que necesitamos correlacionar eventos en una ventana de tiempo y transformar múltiples eventos individuales de sysmon (EventID 1, 10, 8, 5) en una única alerta crítica que represente la cadena completa del ataque.
 
@@ -1000,7 +1000,7 @@ Añade las siguientes secciones en el archivo de configuración (dentro de `<oss
 
 Uno de los problemas más frustrantes que experimenté fue que las alertas RTI aparecían **duplicadas** en el panel de alertas de Wazuh. Después de investigar, no llegué a una conclusión coherente sobre qué causaba exactamente la duplicación.
 
-![godam.png](images/godam.png)
+![godam.png](T1055/RTI-RWX-Win32/images/godam.png)
 
 Realmente aún no sé qué causaba la duplicación. Sé que se arregló cuando añadí los procesadores al pipeline de filebeat (`filebeat-7.10.2-wazuh-alerts-pipeline`) para corregir los campos `agent.name` y `agent.id`, pero tampoco me quedó claro si eso lo arregló realmente o fue otra cosa. Es posible que fuera derivado de configuraciones previas que ya había tocado en Wazuh para customizar alertas. El caso es que se arregló y no quiero dar información que ni yo mismo conozco con certeza.
 
@@ -1010,7 +1010,7 @@ Realmente aún no sé qué causaba la duplicación. Sé que se arregló cuando a
 
 Las alertas RTI se generan en el servidor Wazuh (porque el script que veremos a continuación se ejecuta ahí), por lo que el campo `agent` por defecto apunta al servidor, no al agente donde realmente ocurrió el ataque.
 
-![wpipe.png](images/wpipe.png)
+![wpipe.png](T1055/RTI-RWX-Win32/images/wpipe.png)
 
 Para solucionar esto, necesitamos modificar el pipeline de filebeat para que corrija la información del agente usando los campos `agent_name` y `agent_id` del JSON generado por el script.
 
@@ -1045,7 +1045,7 @@ PUT _ingest/pipeline/filebeat-7.10.2-wazuh-alerts-pipeline
 }
 ```
 
-![wpipe2.png](images/wpipe2.png)
+![wpipe2.png](T1055/RTI-RWX-Win32/images/wpipe2.png)
 
 Esto corrige los campos `agent.name` y `agent.id` cuando detecta una alerta RTI, usando los valores del JSON generado por el script.
 
@@ -1735,16 +1735,16 @@ Severity: CRITICAL
 
 El momento que todos esperamos:
 
-![wincident1.png](images/wincident1.png)
+![wincident1.png](T1055/RTI-RWX-Win32/images/wincident1.png)
 
-![wincident2.png](images/wincident2.png)
+![wincident2.png](T1055/RTI-RWX-Win32/images/wincident2.png)
 
-![wincidentprocesstree.png](images/wincidentprocesstree.png)
+![wincidentprocesstree.png](T1055/RTI-RWX-Win32/images/wincidentprocesstree.png)
 ----
 
 # The Tribe (POC 2)
 
-![tribe.png](images/tribe.png)
+![tribe.png](T1055/RTI-RWX-Win32/images/tribe.png)
 
 Mientras que el POC 1 solo ejecutaba NOPs y terminaba el hilo, el POC 2 demuestra cómo el código inyectado puede realizar acciones adicionales desde el contexto del proceso víctima.
 
@@ -1907,11 +1907,11 @@ Antes de compilar y ejecutar el POC 2, debemos asegurarnos de que Sysmon capture
 
 Ejecutamos el POC-2:
 
-![poc2ex.png](images/poc2ex.png)
+![poc2ex.png](T1055/RTI-RWX-Win32/images/poc2ex.png)
 
-![poc2evtx.png](images/poc2evtx.png)
+![poc2evtx.png](T1055/RTI-RWX-Win32/images/poc2evtx.png)
 
-![poc2evtx2.png](images/poc2evtx2.png)
+![poc2evtx2.png](T1055/RTI-RWX-Win32/images/poc2evtx2.png)
 
 Una vez ejecutado el POC, observaremos que los eventos EventID 1, 10 y 8 del proceso atacante son idénticos al POC 1. La diferencia aparece con el **EventID 1 adicional** que registra la creación del proceso hijo.
 
@@ -2688,7 +2688,7 @@ Volvemos a ejecutar el POC 2 y boom ....
 2025-12-13 15:28:47 - RTI_DETECTOR: ================================================================================
 ```
 
-![poc2wazuh.png](images/poc2wazuh.png)
+![poc2wazuh.png](T1055/RTI-RWX-Win32/images/poc2wazuh.png)
 
 Conclusiones:
 
